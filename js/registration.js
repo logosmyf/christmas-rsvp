@@ -44,6 +44,17 @@ registration.addEventListener('input', (event) => {
   field.removeAttribute('aria-invalid');
 });
 
+let lastAttempt;
+
+function createSubmissionId() {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
 registration.addEventListener('submit', (event) => {
   if (!configured || submitButton.disabled) {
     event.preventDefault();
@@ -58,9 +69,18 @@ registration.addEventListener('submit', (event) => {
     return;
   }
 
-  // Store only the attempt ID in history, so Back and retry use the same ID.
-  submissionId.value ||= history.state?.registrationId || crypto.randomUUID();
-  history.replaceState({ ...history.state, registrationId: submissionId.value }, '');
+  // Reuse the ID only for the same form data in this page's lifetime.
+  const answers = new FormData(registration);
+  answers.delete('submissionId');
+  const snapshot = JSON.stringify(Array.from(answers, ([name, value]) => [name, value.trim()]));
+  try {
+    if (lastAttempt?.snapshot !== snapshot) lastAttempt = { snapshot, id: createSubmissionId() };
+    submissionId.value = lastAttempt.id;
+  } catch {
+    event.preventDefault();
+    statusMessage.textContent = '无法开始报名。请用浏览器打开邀请函后再试。';
+    return;
+  }
   submitButton.disabled = true;
   statusMessage.textContent = '正在提交报名，请稍候…';
 });
@@ -68,7 +88,7 @@ registration.addEventListener('submit', (event) => {
 addEventListener('pageshow', (event) => {
   if (configured) {
     submitButton.disabled = false;
-    statusMessage.textContent = event.persisted && submissionId.value
+    statusMessage.textContent = event.persisted && lastAttempt
       ? '如未收到报名确认，可使用原报名编号再次提交。'
       : '';
   }

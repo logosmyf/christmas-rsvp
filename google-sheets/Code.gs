@@ -64,38 +64,49 @@ function doGet() {
 
 function doPost(event) {
   const rsvp = parseRsvp(event?.parameter ?? {});
-  if (!rsvp) return responsePage('请检查报名资料', '请返回上一页，检查必填项目和联系号码后再试。');
+  if (!rsvp) {
+    console.info('RSVP rejected: invalid fields');
+    return responsePage('请检查报名资料', '请返回上一页，检查必填项目和联系号码后再试。');
+  }
 
   const lock = LockService.getScriptLock();
+  let stage = 'acquiring lock';
   try {
     lock.waitLock(10000);
+    stage = 'opening spreadsheet';
     const spreadsheetId = PropertiesService.getScriptProperties().getProperty('RSVP_SPREADSHEET_ID');
     const sheet = SpreadsheetApp.openById(spreadsheetId).getSheetByName(RSVP_TAB);
     assertHeaders(sheet);
+    stage = 'checking submission ID';
     const lastRow = sheet.getLastRow();
     const alreadySaved = lastRow > 1 && sheet.getRange(2, HEADERS.length, lastRow - 1, 1)
       .createTextFinder(rsvp.id).matchEntireCell(true).findNext();
 
-    if (!alreadySaved) {
-      if (REGISTRATION_CONFIG.enforceDeadline && Date.now() > Date.parse(REGISTRATION_CONFIG.deadline)) {
-        return responsePage('报名已截止', '感谢你的关注！你仍可返回圣诞邀请函查看活动详情。');
-      }
-      sheet.appendRow([
-        new Date(),
-        safeSheetText(rsvp.fullName),
-        rsvp.contactNumber ? "'" + rsvp.contactNumber : '',
-        safeSheetText(rsvp.foodName),
-        rsvp.foodCategory,
-        safeSheetText(rsvp.wish1),
-        safeSheetText(rsvp.wish2),
-        safeSheetText(rsvp.wish3),
-        safeSheetText(rsvp.notes),
-        rsvp.id
-      ]);
-      SpreadsheetApp.flush();
+    if (alreadySaved) {
+      console.info('RSVP already recorded: ' + rsvp.id);
+      return responsePage('已收到这次报名', '此报名编号已保存。如要为另一位参加者报名，请返回邀请函并重新填写。', true);
     }
+
+    if (REGISTRATION_CONFIG.enforceDeadline && Date.now() > Date.parse(REGISTRATION_CONFIG.deadline)) {
+      return responsePage('报名已截止', '感谢你的关注！你仍可返回圣诞邀请函查看活动详情。');
+    }
+    stage = 'writing row';
+    sheet.appendRow([
+      new Date(),
+      safeSheetText(rsvp.fullName),
+      rsvp.contactNumber ? "'" + rsvp.contactNumber : '',
+      safeSheetText(rsvp.foodName),
+      rsvp.foodCategory,
+      safeSheetText(rsvp.wish1),
+      safeSheetText(rsvp.wish2),
+      safeSheetText(rsvp.wish3),
+      safeSheetText(rsvp.notes),
+      rsvp.id
+    ]);
+    SpreadsheetApp.flush();
+    console.info('RSVP row saved: ' + rsvp.id);
   } catch (error) {
-    console.error('Christmas registration could not be saved.');
+    console.error('RSVP could not be confirmed while ' + stage + ': ' + rsvp.id);
     return responsePage('暂时无法确认报名', '请使用浏览器的返回按钮，稍后再次提交。');
   } finally {
     if (lock.hasLock()) lock.releaseLock();
