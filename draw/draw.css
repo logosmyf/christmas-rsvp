@@ -1,0 +1,43 @@
+body {
+  color: var(--ivory);
+  background: radial-gradient(ellipse at top, #315d49, #122e24 72%);
+  min-height: 100svh;
+}
+.draw-wrap { width: min(100% - 2rem, 34rem); margin: auto; padding-block: 1rem 4rem; }
+.draw-back { display: inline-flex; align-items: center; min-height: 44px; }
+.draw-card { color: var(--ink); text-align: center; }
+.draw-card h1 { margin-block: .4em .8em; color: var(--burgundy); }
+.draw-envelope {
+  display: grid;
+  place-items: center;
+  width: min(12rem, 70%);
+  aspect-ratio: 1.6;
+  margin: 0 auto 1.25rem;
+  border-radius: .25rem;
+  background:
+    conic-gradient(from 300deg at 50% 70%, #41745d 120deg, #23513d 0 240deg, #2c5d47 0);
+  box-shadow: 0 6px 12px #142b2733;
+}
+.draw-envelope span {
+  display: grid;
+  place-items: center;
+  color: var(--ivory);
+  background: var(--burgundy);
+  border: 2px double #e1c47f;
+  border-radius: 50%;
+  width: 2.5rem;
+  aspect-ratio: 1;
+}
+#draw-status { margin: .9rem 0 0; }
+#draw-result { margin: 1.5rem auto 0; border-top: 1px solid #b59a62; padding-top: 1.4rem; }
+#draw-result h2 { font-size: clamp(1.4rem, 5vw, 2rem); }
+#recipient-name { font-size: clamp(1.5rem, 7vw, 2.6rem); font-weight: 750; color: var(--burgundy); }
+#recipient-name, #recipient-wishes { overflow-wrap: anywhere; }
+#recipient-wishes { padding: 0 0 0 1.5rem; text-align: start; }
+.draw-snow span { background: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .draw-card.is-drawing .draw-envelope { animation: draw-wiggle .54s ease-in-out infinite alternate; }
+  #draw-result:not([hidden]) { animation: draw-appear .36s ease-out; }
+}
+@keyframes draw-wiggle { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes draw-appear { from { opacity: 0; transform: translateY(.5rem); } to { opacity: 1; } }

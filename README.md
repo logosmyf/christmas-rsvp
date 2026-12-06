@@ -33,3 +33,11 @@ The site uses a native POST and the Apps Script confirmation page, so a network 
 The script keeps the newest 48 hourly snapshots plus the newest snapshot from each of the last 14 Malaysia calendar days, counting the current day. A snapshot can satisfy both rules. Expired copies created by this script go to Drive Trash. Keep the backup folder private.
 
 To recover from a problem, make a working copy of the chosen backup. If you need a new live spreadsheet, set up the registration Apps Script on that working copy, run `setupRsvp` and use the resulting web app deployment URL in the site. Update the backup project's source ID to cover the replacement spreadsheet.
+
+## Open the 2026 gift exchange draw
+
+The private-link draw is at `/christmas-rsvp/draw/`. Deploy the updated [Code.gs](google-sheets/Code.gs) as a **new version of the existing registration web app**, keeping its `/exec` URL. If the deployment URL changes, update both forms. Review the final **Registrations 2026** roster in the private sheet and remove any confirmed test or duplicate records before generating pairs.
+
+After registration closes, run **`openGiftDraw`** from the organiser's script editor. This is the action that closes new website registrations and creates a **Gift Exchange 2026** tab. It needs at least two participants and preserves the existing assignments on subsequent runs. Keep the tab private. Send each person only the **Private Draw Link** from their own row. Anyone with that link can view that person's recipient, so avoid posting links in a shared chat. **Revealed at** records the first successful reveal. Reopening the link returns the same recipient and wishes.
+
+Before opening the live draw, exercise the personalised link on a separate test copy with an isolated roster and a test deployment. Update the draw form's endpoint for that test. Verify the reveal on a phone and retry the same link to confirm it returns the same recipient. Do not delete or rename the live draw tab after distribution. It holds both the pairings and the registration closure state.
