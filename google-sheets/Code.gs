@@ -63,7 +63,10 @@ function doGet() {
 }
 
 function doPost(event) {
-  const rsvp = parseRsvp(event?.parameter ?? {});
+  const values = event?.parameter ?? {};
+  if (values.action === 'revealGiftDraw') return revealGiftDraw_(values);
+
+  const rsvp = parseRsvp(values);
   if (!rsvp) {
     console.info('RSVP rejected: invalid fields');
     return responsePage('请检查报名资料', '请返回上一页，检查必填项目和联系号码后再试。');
@@ -75,7 +78,8 @@ function doPost(event) {
     lock.waitLock(10000);
     stage = 'opening spreadsheet';
     const spreadsheetId = PropertiesService.getScriptProperties().getProperty('RSVP_SPREADSHEET_ID');
-    const sheet = SpreadsheetApp.openById(spreadsheetId).getSheetByName(RSVP_TAB);
+    const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+    const sheet = spreadsheet.getSheetByName(RSVP_TAB);
     assertHeaders(sheet);
     stage = 'checking submission ID';
     const lastRow = sheet.getLastRow();
@@ -87,7 +91,8 @@ function doPost(event) {
       return responsePage('已收到这次报名', '此报名编号已保存。如要为另一位参加者报名，请返回邀请函并重新填写。', true);
     }
 
-    if (REGISTRATION_CONFIG.enforceDeadline && Date.now() > Date.parse(REGISTRATION_CONFIG.deadline)) {
+    if (giftDrawIsOpen_(spreadsheet) ||
+        (REGISTRATION_CONFIG.enforceDeadline && Date.now() > Date.parse(REGISTRATION_CONFIG.deadline))) {
       return responsePage('报名已截止', '感谢你的关注！你仍可返回圣诞邀请函查看活动详情。');
     }
     stage = 'writing row';
@@ -167,4 +172,130 @@ function responsePage(title, message, success = false) {
       <a href="${WEBSITE_URL}">返回圣诞邀请函</a>
     </main></body></html>`)
     .setTitle(title).addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+const GIFT_DRAW_TAB = 'Gift Exchange 2026';
+const GIFT_DRAW_URL = WEBSITE_URL + 'draw/';
+const GIFT_DRAW_HEADERS = [
+  'Giver', 'Giver Submission ID', 'Recipient', 'Recipient Submission ID',
+  'Wish 1', 'Wish 2', 'Wish 3', 'Private Draw Link', 'Revealed at'
+];
+
+// Organiser action. Run only after reviewing the final registration roster.
+// Saving the draw also closes registration. Rerunning does not reshuffle it.
+function openGiftDraw() {
+  const activeEmail = Session.getActiveUser().getEmail();
+  if (!activeEmail || activeEmail !== Session.getEffectiveUser().getEmail()) {
+    throw new Error('The organiser must open the draw from the Apps Script editor.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const spreadsheetId = PropertiesService.getScriptProperties().getProperty('RSVP_SPREADSHEET_ID');
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    if (!spreadsheet || spreadsheet.getId() !== spreadsheetId) {
+      throw new Error('Open the Apps Script editor from the registration spreadsheet.');
+    }
+    if (giftDrawIsOpen_(spreadsheet)) return;
+
+    const registrations = spreadsheet.getSheetByName(RSVP_TAB);
+    assertHeaders(registrations);
+    const lastRow = registrations.getLastRow();
+    if (lastRow < 3) throw new Error('The draw needs at least two registrations.');
+
+    const guests = registrations.getRange(2, 1, lastRow - 1, HEADERS.length).getDisplayValues()
+      .filter(row => row.some(value => value.trim()))
+      .map(row => ({ name: row[1].trim(), id: row[9].trim().toLowerCase(), wishes: row.slice(5, 8) }));
+    if (guests.length < 2 ||
+        guests.some(guest => !guest.name || !/^[a-f0-9-]{36}$/.test(guest.id)) ||
+        new Set(guests.map(guest => guest.id)).size !== guests.length) {
+      throw new Error('Check that the final roster contains at least two complete, unique registrations.');
+    }
+
+    let draw = spreadsheet.getSheetByName(GIFT_DRAW_TAB);
+    if (draw?.getLastRow()) throw new Error('The gift exchange tab already contains data. Review it before opening the draw.');
+    const recipients = shuffleGiftRecipients_(guests);
+    const rows = guests.map((giver, index) => {
+      const recipient = recipients[index];
+      const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').toLowerCase();
+      return [
+        safeSheetText(giver.name), giver.id, safeSheetText(recipient.name), recipient.id,
+        ...recipient.wishes.map(safeSheetText), GIFT_DRAW_URL + '#token=' + token, ''
+      ];
+    });
+
+    draw ||= spreadsheet.insertSheet(GIFT_DRAW_TAB);
+    draw.getRange(1, 1, rows.length + 1, GIFT_DRAW_HEADERS.length).setValues([GIFT_DRAW_HEADERS, ...rows]);
+    draw.setFrozenRows(1);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function giftDrawIsOpen_(spreadsheet) {
+  const draw = spreadsheet.getSheetByName(GIFT_DRAW_TAB);
+  return Boolean(draw && draw.getLastRow() >= 3 &&
+    draw.getRange(1, 1, 1, GIFT_DRAW_HEADERS.length).getValues()[0]
+      .every((header, index) => header === GIFT_DRAW_HEADERS[index]));
+}
+
+function shuffleGiftRecipients_(guests) {
+  const recipients = guests.slice();
+  // Rejection sampling gives every valid permutation the same chance.
+  do {
+    for (let index = recipients.length - 1; index > 0; index--) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [recipients[index], recipients[swap]] = [recipients[swap], recipients[index]];
+    }
+  } while (recipients.some((recipient, index) => recipient.id === guests[index].id));
+  return recipients;
+}
+
+function revealGiftDraw_(values) {
+  const token = String(values.token ?? '');
+  const nonce = String(values.nonce ?? '');
+  if (!/^[a-f0-9]{32}$/.test(nonce)) return HtmlService.createHtmlOutput('Invalid request.');
+  if (!/^[a-f0-9]{64}$/.test(token)) return drawResponse_(nonce, { status: 'invalid' });
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const spreadsheetId = PropertiesService.getScriptProperties().getProperty('RSVP_SPREADSHEET_ID');
+    const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+    if (!giftDrawIsOpen_(spreadsheet)) return drawResponse_(nonce, { status: 'closed' });
+
+    const sheet = spreadsheet.getSheetByName(GIFT_DRAW_TAB);
+    const link = GIFT_DRAW_URL + '#token=' + token;
+    const cell = sheet.getRange(2, 8, sheet.getLastRow() - 1, 1)
+      .createTextFinder(link).matchEntireCell(true).matchCase(true).findNext();
+    if (!cell) return drawResponse_(nonce, { status: 'invalid' });
+
+    const row = cell.getRow();
+    const recipient = sheet.getRange(row, 3, 1, 5).getDisplayValues()[0];
+    const revealedAt = sheet.getRange(row, 9);
+    if (!revealedAt.getValue()) {
+      revealedAt.setValue(new Date());
+      SpreadsheetApp.flush();
+    }
+
+    return drawResponse_(nonce, {
+      status: 'ok',
+      recipient: recipient[0],
+      wishes: recipient.slice(2).map(wish => wish.trim()).filter(Boolean)
+    });
+  } catch {
+    console.error('Gift draw reveal could not be completed.');
+    return drawResponse_(nonce, { status: 'error' });
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
+}
+
+function drawResponse_(nonce, result) {
+  const message = JSON.stringify({ type: 'logosmyf-gift-draw', nonce, ...result })
+    .replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  return HtmlService.createHtmlOutput(
+    `<script>window.top.postMessage(${message}, 'https://logosmyf.github.io');</script>`
+  ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
