@@ -1,46 +1,147 @@
 body {
-  color: var(--ivory);
-  background: radial-gradient(ellipse at top, #315d49, #122e24 72%);
   min-height: 100svh;
-}
-.draw-wrap { width: min(100% - 2rem, 34rem); margin: auto; padding-block: 1rem 4rem; }
-.draw-back { display: inline-flex; align-items: center; min-height: 44px; }
-.draw-card { color: var(--ink); text-align: center; }
-.draw-card h1 { margin-block: .4em .8em; color: var(--burgundy); }
-.draw-board {
-  width: min(14rem, 85%);
-  height: 3.5rem;
-  overflow: hidden;
-  margin: 0 auto 1.25rem;
-  border: 3px double #e1c47f;
-  border-radius: .3rem;
-  background: linear-gradient(135deg, #28533f, #142b27);
   color: var(--ivory);
-  box-shadow: 0 6px 12px #142b2733;
+  background: radial-gradient(ellipse at 50% 10%, #335b47, #102b22 72%);
+}
+
+.draw-wrap {
+  width: min(100% - 1.5rem, 60rem);
+  margin-inline: auto;
+  padding-block: clamp(.25rem, 3vh, 2rem) clamp(2rem, 7vh, 5rem);
+}
+
+.draw-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: .25rem;
+  color: #fff4da;
+  font-size: .875rem;
+  text-underline-offset: .25em;
+}
+
+.draw-card {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid #c4a66a;
+  border-radius: .85rem;
+  color: var(--ink);
+  background: #fff8ec;
+  box-shadow: 0 24px 65px #06161075;
+}
+
+.draw-art {
+  position: relative;
+  min-height: clamp(10rem, 27vw, 14rem);
+  background: #173b2e;
+}
+
+.draw-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 56%;
+}
+
+.draw-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(1.1rem, 5vw, 3rem);
+}
+
+.draw-heading { margin-bottom: 1rem; }
+.draw-heading .kicker {
+  margin: 0 0 .45rem;
+  color: var(--burgundy);
+  font-size: .7rem;
+  letter-spacing: .095em;
+}
+.draw-heading h1 {
+  margin: 0 0 .52rem;
+  color: var(--green);
+  font: 700 clamp(1.75rem, 6.6vw, 3.1rem)/1.23 "Noto Serif SC", "Songti SC", serif;
+  white-space: nowrap;
+}
+.draw-heading > p:last-child { margin: 0; color: #665349; }
+
+#draw-form { display: grid; gap: .85rem; margin: 0; }
+#draw-form[hidden] { display: none; }
+#draw-form label { margin: 0; gap: .28rem; font-size: .875rem; }
+#draw-form input:not([type="hidden"]) {
+  min-height: 48px;
+  padding: .6rem .75rem;
+  border: 1px solid #a28c77;
+  border-radius: .35rem;
+  color: var(--ink);
+  background: #fffdf9;
+}
+#draw-form input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+#draw-form button { min-height: 48px; margin-top: .3rem; border-radius: .35rem; }
+
+.draw-board {
+  --reel-row: 3.5rem;
+  height: calc(var(--reel-row) + 6px);
+  overflow: hidden;
+  border: 3px double #d7b978;
+  border-radius: .5rem;
+  color: var(--ivory);
+  background: linear-gradient(135deg, #28533f, #142b27);
+  box-shadow: inset 0 5px 12px #0d261b, 0 6px 14px #142b2725;
+  text-align: center;
 }
 .draw-reel span {
   display: block;
-  height: calc(3.5rem - 6px);
+  height: var(--reel-row);
   padding-inline: .75rem;
-  line-height: calc(3.5rem - 6px);
-  font-size: 1.15rem;
-  white-space: nowrap;
   overflow: hidden;
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: var(--reel-row);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-#draw-form { display: grid; gap: 1rem; text-align: start; }
-#draw-form[hidden] { display: none; }
-#draw-form button { justify-self: center; }
-#draw-status { margin: .9rem 0 0; }
-#draw-result { margin: 1.5rem auto 0; border-top: 1px solid #b59a62; padding-top: 1.4rem; }
-#draw-result h2 { font-size: clamp(1.4rem, 5vw, 2rem); }
-#recipient-name { font-size: clamp(1.5rem, 7vw, 2.6rem); font-weight: 750; color: var(--burgundy); }
-#recipient-name, #recipient-wishes { overflow-wrap: anywhere; }
-#recipient-wishes { padding: 0 0 0 1.5rem; text-align: start; }
-.draw-snow span { background: #fff; }
+
+#draw-status { margin: .75rem 0 0; color: var(--burgundy); font-size: .875rem; }
+#draw-status:empty { margin: 0; }
+#draw-result {
+  padding: clamp(.8rem, 3vw, 1.4rem);
+  border: 1px solid #c7aa72;
+  border-radius: .55rem;
+  background: #fffdf6;
+}
+.draw-recipient { padding-bottom: .85rem; border-bottom: 1px solid #ddc99a; text-align: center; }
+#recipient-label { margin: 0; color: #5a4b36; font: 700 .925rem/1.5 var(--body); }
+#recipient-name {
+  margin: .3rem 0 0;
+  color: var(--burgundy);
+  font: 700 clamp(1.5rem, 6vw, 2.35rem)/1.2 "Noto Serif SC", "Songti SC", serif;
+  overflow-wrap: anywhere;
+}
+#draw-result h3 { margin: .9rem 0 .35rem; color: var(--green); font-size: 1rem; }
+#recipient-wishes { margin: 0; padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
+.draw-budget { margin: .85rem 0 .3rem; font-size: .9rem; }
+.draw-reminder { margin: 0; color: #5e4d3a; font-size: .875rem; }
+.draw-card.is-revealed .draw-heading { margin-bottom: .75rem; }
+
+@media (min-width: 48rem) {
+  .draw-card { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); min-height: 31rem; }
+}
+
+@media (max-width: 47.99rem) {
+  .draw-card.is-revealed .draw-art { display: none; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .draw-card.is-drawing .draw-reel { animation: draw-spin var(--reel-duration, .48s) linear infinite; }
-  #draw-result:not([hidden]) { animation: draw-appear .36s ease-out; }
+  #draw-result:not([hidden]) { animation: draw-appear .36s ease-out both; }
 }
+
 @keyframes draw-spin { to { transform: translateY(var(--reel-travel, -80%)); } }
-@keyframes draw-appear { from { opacity: 0; transform: translateY(.5rem); } to { opacity: 1; } }
+@keyframes draw-appear {
+  from { opacity: 0; transform: translateY(.5rem); }
+  to { opacity: 1; }
+}

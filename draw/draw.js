@@ -65,6 +65,10 @@ window.addEventListener('message', event => {
     reel.style.setProperty('--reel-duration', `${names.length * 120}ms`);
   }
 
+  drawForm.reset();
+  drawForm.hidden = true;
+  document.getElementById('draw-intro').hidden = true;
+  board.hidden = false;
   drawCard.classList.add('is-drawing');
   drawStatus.textContent = '正在抽签…';
   const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1400;
@@ -80,8 +84,7 @@ window.addEventListener('message', event => {
     }
     board.hidden = true;
     drawResult.hidden = false;
-    drawForm.reset();
-    drawForm.hidden = true;
+    drawCard.classList.add('is-revealed');
     document.getElementById('recipient-label').focus();
     drawStatus.textContent = '抽签结果已揭晓。';
   }, delay);

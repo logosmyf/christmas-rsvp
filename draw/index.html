@@ -6,46 +6,55 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>圣诞礼物抽签 | LogosMYF</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap">
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="draw.css?v=shared-1">
-  <script src="draw.js?v=shared-1" defer></script>
+  <link rel="stylesheet" href="draw.css?v=gift-wrap-1">
+  <script src="draw.js?v=gift-wrap-1" defer></script>
 </head>
 <body>
   <div class="snow draw-snow" aria-hidden="true"></div>
   <main class="draw-wrap">
     <a class="draw-back" href="../">返回圣诞邀请函</a>
-    <article class="paper draw-card">
-      <header class="section-heading">
-        <p class="kicker" lang="en">LOGOSMYF CHRISTMAS PARTY</p>
-        <h1>圣诞礼物抽签</h1>
-      </header>
-      <div class="draw-board" aria-hidden="true">
-        <div class="draw-reel">
-          <span>❄︎</span><span>✦</span><span>🎁</span><span>✧</span><span>❄︎</span>
-        </div>
+    <article class="draw-card">
+      <div class="draw-art" aria-hidden="true">
+        <img src="../assets/images/draw-christmas-gift.webp" alt="" width="880" height="1100" fetchpriority="high">
       </div>
-      <form method="post" id="draw-form" target="draw-response"
-            action="https://script.google.com/macros/s/AKfycbzs9pZiZPvfesR48LvUoK3tP5tkVFrZvvnEfnjPKDJxZXv5YyJphAG-u-8cfAX5Sj9S/exec">
-        <input type="hidden" name="action" value="revealGiftDraw">
-        <label for="draw-name">报名姓名
-          <input id="draw-name" name="fullName" autocomplete="name" maxlength="100" required>
-        </label>
-        <label for="draw-phone">报名时使用的电话号码
-          <input id="draw-phone" name="contactNumber" type="tel" autocomplete="tel" maxlength="30" inputmode="tel" required>
-        </label>
-        <input type="hidden" name="nonce">
-        <button class="button" type="submit" disabled>开始抽签</button>
-      </form>
-      <iframe name="draw-response" title="抽签回应" referrerpolicy="no-referrer" hidden></iframe>
-      <p id="draw-status" role="status" aria-live="polite">请输入报名时的姓名和电话号码。</p>
-      <section id="draw-result" aria-labelledby="recipient-label" hidden>
-        <h2 id="recipient-label" tabindex="-1">你的送礼对象</h2>
-        <p id="recipient-name"></p>
-        <h3>圣诞愿望清单</h3>
-        <ul id="recipient-wishes"></ul>
-        <p>🎁 礼物预算：RM30以内</p>
-        <p class="notice">记得截图保存，也别告诉其他人哦！</p>
-      </section>
+      <div class="draw-content">
+        <header class="draw-heading">
+          <p class="kicker" lang="en">LOGOSMYF CHRISTMAS PARTY</p>
+          <h1>圣诞礼物抽签</h1>
+          <p id="draw-intro">请输入报名时的姓名和电话号码。</p>
+        </header>
+        <form method="post" id="draw-form" target="draw-response"
+              action="https://script.google.com/macros/s/AKfycbzs9pZiZPvfesR48LvUoK3tP5tkVFrZvvnEfnjPKDJxZXv5YyJphAG-u-8cfAX5Sj9S/exec">
+          <input type="hidden" name="action" value="revealGiftDraw">
+          <label>报名姓名
+            <input id="draw-name" name="fullName" autocomplete="name" maxlength="100" required>
+          </label>
+          <label>报名电话号码
+            <input id="draw-phone" name="contactNumber" type="tel" autocomplete="tel" maxlength="30" inputmode="tel" required>
+          </label>
+          <input type="hidden" name="nonce">
+          <button class="button" type="submit" disabled>开始抽签</button>
+        </form>
+        <iframe name="draw-response" title="抽签回应" referrerpolicy="no-referrer" hidden></iframe>
+        <div class="draw-board" aria-hidden="true" hidden>
+          <div class="draw-reel">
+            <span>❄︎</span><span>✦</span><span>🎁</span><span>✧</span><span>❄︎</span>
+          </div>
+        </div>
+        <p id="draw-status" role="status" aria-live="polite"></p>
+        <section id="draw-result" aria-labelledby="recipient-label" hidden>
+          <div class="draw-recipient">
+            <h2 id="recipient-label" tabindex="-1">你的送礼对象</h2>
+            <p id="recipient-name"></p>
+          </div>
+          <h3>圣诞愿望清单</h3>
+          <ul id="recipient-wishes"></ul>
+          <p class="draw-budget">礼物预算 <strong>RM30以内</strong></p>
+          <p class="draw-reminder">记得截图保存，也别告诉其他人哦！</p>
+        </section>
+      </div>
     </article>
   </main>
 </body>
