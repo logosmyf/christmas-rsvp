@@ -71,7 +71,7 @@ window.addEventListener('message', event => {
   board.hidden = false;
   drawCard.classList.add('is-drawing');
   drawStatus.textContent = '正在抽签…';
-  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1400;
+  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 3000;
   setTimeout(() => {
     clearPending();
     document.getElementById('recipient-name').textContent = data.recipient;

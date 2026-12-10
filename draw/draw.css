@@ -132,6 +132,8 @@ body {
 }
 
 @media (max-width: 47.99rem) {
+  .draw-art { min-height: 0; aspect-ratio: 4 / 3; }
+  .draw-art img { object-position: 50% 58%; }
   .draw-card.is-revealed .draw-art { display: none; }
 }
 
