@@ -222,7 +222,9 @@ function openGiftDraw() {
       ];
     });
 
-    draw ||= spreadsheet.insertSheet(GIFT_DRAW_TAB);
+    if (!draw) {
+      draw = spreadsheet.insertSheet(GIFT_DRAW_TAB);
+    }
     draw.getRange(1, 1, rows.length + 1, GIFT_DRAW_HEADERS.length).setValues([GIFT_DRAW_HEADERS, ...rows]);
     draw.setFrozenRows(1);
     SpreadsheetApp.flush();
