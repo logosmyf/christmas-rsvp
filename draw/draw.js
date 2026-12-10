@@ -3,14 +3,9 @@ const drawButton = drawForm.querySelector('button');
 const drawCard = drawForm.closest('.draw-card');
 const drawStatus = document.getElementById('draw-status');
 const drawResult = document.getElementById('draw-result');
-const token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
 let pending;
 
-if (/^[a-f0-9]{64}$/.test(token)) {
-  drawForm.elements.token.value = token;
-  drawButton.disabled = false;
-  drawStatus.textContent = '点一下，打开你的专属圣诞抽签。';
-}
+drawButton.disabled = false;
 
 drawForm.addEventListener('submit', event => {
   if (pending || drawButton.disabled) {
@@ -24,9 +19,8 @@ drawForm.addEventListener('submit', event => {
     byte => byte.toString(16).padStart(2, '0')).join('');
   drawForm.elements.nonce.value = nonce;
   drawButton.disabled = true;
-  drawCard.classList.add('is-drawing');
-  drawStatus.textContent = '正在打开你的抽签结果…';
-  pending = { nonce, started: performance.now(), timeout: setTimeout(() => {
+  drawStatus.textContent = '正在核对报名资料…';
+  pending = { nonce, timeout: setTimeout(() => {
     clearPending();
     drawStatus.textContent = '暂时无法打开抽签结果，请再试一次。';
   }, 20000) };
@@ -47,17 +41,35 @@ window.addEventListener('message', event => {
 
   pending.received = true;
   clearTimeout(pending.timeout);
-  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 :
-    Math.max(0, 850 - (performance.now() - pending.started));
+  if (data.status !== 'ok' || typeof data.recipient !== 'string' || !Array.isArray(data.wishes)) {
+    clearPending();
+    const messages = {
+      closed: '抽签尚未开放，请稍后再试。',
+      invalid: '无法核对报名资料。请检查姓名及电话号码，或联系主办方。',
+      limited: '尝试次数过多，请过 5 分钟再试。'
+    };
+    drawStatus.textContent = messages[data.status] || '暂时无法打开抽签结果，请再试一次。';
+    return;
+  }
+
+  const board = drawCard.querySelector('.draw-board');
+  const reel = board.querySelector('.draw-reel');
+  const names = Array.isArray(data.names) ? data.names.filter(name => typeof name === 'string' && name) : [];
+  if (names.length) {
+    reel.replaceChildren(...[...names, names[0]].map(name => {
+      const entry = document.createElement('span');
+      entry.textContent = name;
+      return entry;
+    }));
+    reel.style.setProperty('--reel-travel', `-${names.length * 100 / (names.length + 1)}%`);
+    reel.style.setProperty('--reel-duration', `${names.length * 120}ms`);
+  }
+
+  drawCard.classList.add('is-drawing');
+  drawStatus.textContent = '正在抽签…';
+  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1400;
   setTimeout(() => {
     clearPending();
-    if (data.status !== 'ok' || typeof data.recipient !== 'string' || !Array.isArray(data.wishes)) {
-      drawStatus.textContent = data.status === 'closed' ? '抽签尚未开放，请稍后再试。' :
-        data.status === 'invalid' ? '这个抽签链接无效，请向主办方确认。' :
-          '暂时无法打开抽签结果，请再试一次。';
-      return;
-    }
-
     document.getElementById('recipient-name').textContent = data.recipient;
     const wishes = document.getElementById('recipient-wishes');
     wishes.replaceChildren();
@@ -66,8 +78,11 @@ window.addEventListener('message', event => {
       item.textContent = wish;
       wishes.append(item);
     }
+    board.hidden = true;
     drawResult.hidden = false;
+    drawForm.reset();
     drawForm.hidden = true;
+    document.getElementById('recipient-label').focus();
     drawStatus.textContent = '抽签结果已揭晓。';
   }, delay);
 });

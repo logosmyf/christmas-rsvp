@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex">
   <title>圣诞礼物抽签 | LogosMYF</title>
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="draw.css">
-  <script src="draw.js" defer></script>
+  <link rel="stylesheet" href="draw.css?v=shared-1">
+  <script src="draw.js?v=shared-1" defer></script>
 </head>
 <body>
   <div class="snow draw-snow" aria-hidden="true"></div>
@@ -19,18 +19,27 @@
         <p class="kicker" lang="en">LOGOSMYF CHRISTMAS PARTY</p>
         <h1>圣诞礼物抽签</h1>
       </header>
-      <div class="draw-envelope" aria-hidden="true"><span>❄︎</span></div>
+      <div class="draw-board" aria-hidden="true">
+        <div class="draw-reel">
+          <span>❄︎</span><span>✦</span><span>🎁</span><span>✧</span><span>❄︎</span>
+        </div>
+      </div>
       <form method="post" id="draw-form" target="draw-response"
             action="https://script.google.com/macros/s/AKfycbzs9pZiZPvfesR48LvUoK3tP5tkVFrZvvnEfnjPKDJxZXv5YyJphAG-u-8cfAX5Sj9S/exec">
         <input type="hidden" name="action" value="revealGiftDraw">
-        <input type="hidden" name="token">
+        <label for="draw-name">报名姓名
+          <input id="draw-name" name="fullName" autocomplete="name" maxlength="100" required>
+        </label>
+        <label for="draw-phone">报名时使用的电话号码
+          <input id="draw-phone" name="contactNumber" type="tel" autocomplete="tel" maxlength="30" inputmode="tel" required>
+        </label>
         <input type="hidden" name="nonce">
         <button class="button" type="submit" disabled>开始抽签</button>
       </form>
       <iframe name="draw-response" title="抽签回应" referrerpolicy="no-referrer" hidden></iframe>
-      <p id="draw-status" role="status" aria-live="polite">请使用主办方私下发给你的专属抽签链接。</p>
+      <p id="draw-status" role="status" aria-live="polite">请输入报名时的姓名和电话号码。</p>
       <section id="draw-result" aria-labelledby="recipient-label" hidden>
-        <h2 id="recipient-label">你的送礼对象</h2>
+        <h2 id="recipient-label" tabindex="-1">你的送礼对象</h2>
         <p id="recipient-name"></p>
         <h3>圣诞愿望清单</h3>
         <ul id="recipient-wishes"></ul>

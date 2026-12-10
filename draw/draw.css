@@ -7,27 +7,30 @@ body {
 .draw-back { display: inline-flex; align-items: center; min-height: 44px; }
 .draw-card { color: var(--ink); text-align: center; }
 .draw-card h1 { margin-block: .4em .8em; color: var(--burgundy); }
-.draw-envelope {
-  display: grid;
-  place-items: center;
-  width: min(12rem, 70%);
-  aspect-ratio: 1.6;
+.draw-board {
+  width: min(14rem, 85%);
+  height: 3.5rem;
+  overflow: hidden;
   margin: 0 auto 1.25rem;
-  border-radius: .25rem;
-  background:
-    conic-gradient(from 300deg at 50% 70%, #41745d 120deg, #23513d 0 240deg, #2c5d47 0);
+  border: 3px double #e1c47f;
+  border-radius: .3rem;
+  background: linear-gradient(135deg, #28533f, #142b27);
+  color: var(--ivory);
   box-shadow: 0 6px 12px #142b2733;
 }
-.draw-envelope span {
-  display: grid;
-  place-items: center;
-  color: var(--ivory);
-  background: var(--burgundy);
-  border: 2px double #e1c47f;
-  border-radius: 50%;
-  width: 2.5rem;
-  aspect-ratio: 1;
+.draw-reel span {
+  display: block;
+  height: calc(3.5rem - 6px);
+  padding-inline: .75rem;
+  line-height: calc(3.5rem - 6px);
+  font-size: 1.15rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+#draw-form { display: grid; gap: 1rem; text-align: start; }
+#draw-form[hidden] { display: none; }
+#draw-form button { justify-self: center; }
 #draw-status { margin: .9rem 0 0; }
 #draw-result { margin: 1.5rem auto 0; border-top: 1px solid #b59a62; padding-top: 1.4rem; }
 #draw-result h2 { font-size: clamp(1.4rem, 5vw, 2rem); }
@@ -36,8 +39,8 @@ body {
 #recipient-wishes { padding: 0 0 0 1.5rem; text-align: start; }
 .draw-snow span { background: #fff; }
 @media (prefers-reduced-motion: no-preference) {
-  .draw-card.is-drawing .draw-envelope { animation: draw-wiggle .54s ease-in-out infinite alternate; }
+  .draw-card.is-drawing .draw-reel { animation: draw-spin var(--reel-duration, .48s) linear infinite; }
   #draw-result:not([hidden]) { animation: draw-appear .36s ease-out; }
 }
-@keyframes draw-wiggle { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes draw-spin { to { transform: translateY(var(--reel-travel, -80%)); } }
 @keyframes draw-appear { from { opacity: 0; transform: translateY(.5rem); } to { opacity: 1; } }
