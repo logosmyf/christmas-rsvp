@@ -71,27 +71,42 @@ window.addEventListener('message', event => {
   board.hidden = false;
   drawCard.classList.add('is-drawing');
   drawStatus.textContent = '正在抽签…';
-  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 3000;
-  setTimeout(() => {
-    clearPending();
-    document.getElementById('recipient-name').textContent = data.recipient;
-    const wishes = document.getElementById('recipient-wishes');
-    wishes.replaceChildren();
-    const wishList = data.wishes.filter(wish => typeof wish === 'string' && wish.trim());
-    wishes.hidden = wishList.length === 0;
-    document.getElementById('draw-no-wishes').hidden = wishList.length > 0;
-    for (const wish of wishList) {
-      const item = document.createElement('li');
-      item.textContent = wish;
-      wishes.append(item);
-    }
-    board.hidden = true;
-    drawResult.hidden = false;
-    drawCard.classList.add('is-revealed');
-    document.getElementById('recipient-label').focus();
-    drawStatus.textContent = '';
-  }, delay);
+  revealDrawResult(data, board);
 });
+
+async function revealDrawResult(data, board) {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const pause = ms => reducedMotion.matches ? Promise.resolve() :
+    new Promise(resolve => setTimeout(resolve, ms));
+
+  await pause(3000);
+  clearPending();
+  board.hidden = true;
+  drawStatus.textContent = '';
+  drawResult.hidden = false;
+  drawCard.classList.add('is-revealed');
+  document.getElementById('recipient-label').focus();
+
+  await pause(1100);
+  document.getElementById('recipient-name').textContent = data.recipient;
+  drawResult.classList.add('has-recipient');
+
+  await pause(1050);
+  document.getElementById('draw-wishes-stage').hidden = false;
+  const wishList = data.wishes.filter(wish => typeof wish === 'string' && wish.trim());
+  const wishes = document.getElementById('recipient-wishes');
+  wishes.hidden = wishList.length === 0;
+  document.getElementById('draw-no-wishes').hidden = wishList.length > 0;
+
+  for (const wish of wishList) {
+    await pause(2000);
+    const item = document.createElement('li');
+    item.textContent = wish;
+    wishes.append(item);
+  }
+  if (wishList.length) await pause(450);
+  document.getElementById('draw-gift-notes').hidden = false;
+}
 
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const snow = document.querySelector('.draw-snow');

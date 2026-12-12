@@ -8,9 +8,9 @@
   <title>圣诞礼物抽签 | LogosMYF</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap">
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="draw.css?v=christmas-reveal-1">
+  <link rel="stylesheet" href="draw.css?v=spotlight-reveal-1">
   <script src="../js/music.js?v=stationery-2" defer></script>
-  <script src="draw.js?v=christmas-reveal-1" defer></script>
+  <script src="draw.js?v=spotlight-reveal-1" defer></script>
 </head>
 <body>
   <button class="music-disc" type="button" aria-label="播放背景音乐" aria-controls="music-player" title="播放背景音乐" hidden>
@@ -52,17 +52,21 @@
           <div class="draw-recipient">
             <div class="draw-ornament" aria-hidden="true"><span>🎁</span></div>
             <h2 id="recipient-label" tabindex="-1">你的圣诞宝贝</h2>
-            <p id="recipient-name"></p>
+            <p id="recipient-name" aria-live="polite"></p>
           </div>
-          <h3>圣诞愿望清单</h3>
-          <ul id="recipient-wishes" role="list"></ul>
-          <p id="draw-no-wishes" hidden>圣诞宝贝还没有填写愿望。</p>
-          <p class="draw-budget">礼物预算 <strong>RM30以内</strong></p>
-          <p class="draw-reminder">记得截图保存，也别告诉其他人哦！</p>
-          <aside class="draw-santa" aria-labelledby="santa-note">
-            <h3 id="santa-note">圣诞老人小提醒</h3>
-            <p>请尽量从圣诞宝贝的愿望清单里挑一份礼物。如果对方没有许愿、愿望不太合适，或三项愿望都难以实现，也可以在预算内挑一份你觉得对方会喜欢的圣诞礼物。</p>
-          </aside>
+          <div id="draw-wishes-stage" hidden>
+            <h3>他／她的圣诞愿望清单是……</h3>
+            <ul id="recipient-wishes" role="list" aria-live="polite" aria-relevant="additions"></ul>
+            <p id="draw-no-wishes" hidden>圣诞宝贝还没有填写愿望。</p>
+          </div>
+          <div id="draw-gift-notes" hidden>
+            <p class="draw-budget">礼物预算 <strong>RM30以内</strong></p>
+            <p class="draw-reminder">记得截图保存，也别告诉其他人哦！</p>
+            <aside class="draw-santa" aria-labelledby="santa-note">
+              <h3 id="santa-note">圣诞老人小提醒</h3>
+              <p>请尽量从圣诞宝贝的愿望清单里挑一份礼物。如果对方没有许愿、愿望不太合适，或三项愿望都难以实现，也可以在预算内挑一份你觉得对方会喜欢的圣诞礼物。</p>
+            </aside>
+          </div>
         </section>
       </div>
     </article>

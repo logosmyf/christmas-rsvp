@@ -114,14 +114,36 @@ body {
   background: radial-gradient(ellipse at top, #fff7df 0%, #fffdf6 66%);
   box-shadow: inset 0 0 0 3px #fff7e6;
 }
-.draw-recipient { padding-bottom: .85rem; border-bottom: 1px solid #ddc99a; text-align: center; }
+.draw-recipient {
+  position: relative;
+  overflow: hidden;
+  padding: .9rem .65rem 1rem;
+  border: 1px solid #ae8a4b;
+  border-radius: .45rem;
+  color: #fff6df;
+  background: linear-gradient(150deg, #244136, #0e211b 78%);
+  text-align: center;
+}
+.draw-recipient::before {
+  content: "";
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: 95%;
+  height: 5rem;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, #f8db937d 0%, #d7ab4b37 44%, transparent 73%);
+  pointer-events: none;
+}
+.has-recipient .draw-recipient::before { top: 74%; }
+.draw-recipient > * { position: relative; }
 .draw-ornament {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: .85rem;
   margin-bottom: .55rem;
-  color: #9d6b28;
+  color: #f1ce82;
 }
 .draw-ornament::before, .draw-ornament::after { content: "✦"; font-size: .8rem; }
 .draw-ornament span {
@@ -135,10 +157,11 @@ body {
   font-size: 1.25rem;
 }
 .draw-music { margin-top: .75rem; }
-#recipient-label { margin: 0; color: #5a4b36; font: 700 .925rem/1.5 var(--body); }
+#recipient-label { margin: 0; color: #fff0c6; font: 700 .925rem/1.5 var(--body); }
 #recipient-name {
   margin: .3rem 0 0;
-  color: var(--burgundy);
+  min-height: 1.2em;
+  color: #fff8e4;
   font: 700 clamp(1.5rem, 6vw, 2.35rem)/1.2 "Noto Serif SC", "Songti SC", serif;
   overflow-wrap: anywhere;
 }
@@ -194,20 +217,30 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .draw-card.is-drawing .draw-reel { animation: draw-spin var(--reel-duration, .48s) linear infinite; }
-  #draw-result:not([hidden]) { animation: draw-appear .24s ease-out both; }
-  .is-revealed .draw-recipient { animation: recipient-reveal .58s cubic-bezier(.2, .78, .27, 1.12) both; }
-  .is-revealed #recipient-wishes li { animation: draw-appear .42s ease-out .48s both; }
-  .is-revealed #recipient-wishes li:nth-child(2) { animation-delay: .66s; }
-  .is-revealed #recipient-wishes li:nth-child(3) { animation-delay: .84s; }
+  #draw-result:not([hidden]), #draw-wishes-stage:not([hidden]), #draw-gift-notes:not([hidden]) {
+    animation: draw-appear .3s ease-out both;
+  }
+  .draw-recipient::before { transition: top .45s ease-in-out; }
+  #draw-result:not([hidden]) #recipient-label { animation: spotlight-title .56s ease-out both; }
+  .has-recipient #recipient-name { animation: spotlight-name .56s ease-out both; }
+  #recipient-wishes li { animation: wish-land .42s cubic-bezier(.2, .75, .32, 1) both; }
 }
 
 @keyframes draw-spin { to { transform: translateY(var(--reel-travel, -80%)); } }
 @keyframes draw-appear {
   from { opacity: 0; transform: translateY(.5rem); }
-  to { opacity: 1; }
+  to { opacity: 1; transform: translateY(0); }
 }
-
-@keyframes recipient-reveal {
-  from { opacity: 0; transform: translateY(.55rem) scale(.94); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes spotlight-title {
+  from { opacity: 0; filter: blur(3px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes spotlight-name {
+  from { opacity: 0; transform: scale(.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes wish-land {
+  0% { opacity: 0; transform: translateY(-1.35rem) rotate(-3deg) scale(1.05); }
+  60% { opacity: 1; transform: translateY(.15rem) rotate(.5deg) scale(.98); }
+  100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
 }
