@@ -77,7 +77,10 @@ window.addEventListener('message', event => {
     document.getElementById('recipient-name').textContent = data.recipient;
     const wishes = document.getElementById('recipient-wishes');
     wishes.replaceChildren();
-    for (const wish of data.wishes) {
+    const wishList = data.wishes.filter(wish => typeof wish === 'string' && wish.trim());
+    wishes.hidden = wishList.length === 0;
+    document.getElementById('draw-no-wishes').hidden = wishList.length > 0;
+    for (const wish of wishList) {
       const item = document.createElement('li');
       item.textContent = wish;
       wishes.append(item);
@@ -86,7 +89,7 @@ window.addEventListener('message', event => {
     drawResult.hidden = false;
     drawCard.classList.add('is-revealed');
     document.getElementById('recipient-label').focus();
-    drawStatus.textContent = '抽签结果已揭晓。';
+    drawStatus.textContent = '';
   }, delay);
 });
 

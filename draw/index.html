@@ -8,10 +8,14 @@
   <title>圣诞礼物抽签 | LogosMYF</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap">
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="draw.css?v=santa-note-1">
-  <script src="draw.js?v=gift-wrap-2" defer></script>
+  <link rel="stylesheet" href="draw.css?v=christmas-reveal-1">
+  <script src="../js/music.js?v=stationery-2" defer></script>
+  <script src="draw.js?v=christmas-reveal-1" defer></script>
 </head>
 <body>
+  <button class="music-disc" type="button" aria-label="播放背景音乐" aria-controls="music-player" title="播放背景音乐" hidden>
+    <span aria-hidden="true">▶</span>
+  </button>
   <div class="snow draw-snow" aria-hidden="true"></div>
   <main class="draw-wrap">
     <a class="draw-back" href="../">返回圣诞邀请函</a>
@@ -46,11 +50,13 @@
         <p id="draw-status" role="status" aria-live="polite"></p>
         <section id="draw-result" aria-labelledby="recipient-label" hidden>
           <div class="draw-recipient">
+            <div class="draw-ornament" aria-hidden="true"><span>🎁</span></div>
             <h2 id="recipient-label" tabindex="-1">你的圣诞宝贝</h2>
             <p id="recipient-name"></p>
           </div>
           <h3>圣诞愿望清单</h3>
-          <ul id="recipient-wishes"></ul>
+          <ul id="recipient-wishes" role="list"></ul>
+          <p id="draw-no-wishes" hidden>圣诞宝贝还没有填写愿望。</p>
           <p class="draw-budget">礼物预算 <strong>RM30以内</strong></p>
           <p class="draw-reminder">记得截图保存，也别告诉其他人哦！</p>
           <aside class="draw-santa" aria-labelledby="santa-note">
@@ -60,6 +66,13 @@
         </section>
       </div>
     </article>
+    <div class="music draw-music">
+      <span id="music-label">背景音乐 · Jingle Bells</span>
+      <audio id="music-player" controls loop preload="metadata" aria-labelledby="music-label">
+        <source src="../assets/jingle-bells.m4a" type="audio/mp4">
+        <source src="../assets/jingle-bells.mp3" type="audio/mpeg">
+      </audio>
+    </div>
   </main>
 </body>
 </html>
