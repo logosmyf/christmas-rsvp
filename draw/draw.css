@@ -66,6 +66,11 @@ body {
   font: 700 clamp(1.75rem, 6.6vw, 3.1rem)/1.23 "Noto Serif SC", "Songti SC", serif;
   white-space: nowrap;
 }
+.draw-giver {
+  margin: .65rem 0 .35rem;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
 .draw-heading > p:last-child { margin: 0; color: #665349; }
 
 #draw-form { display: grid; gap: .85rem; margin: 0; }

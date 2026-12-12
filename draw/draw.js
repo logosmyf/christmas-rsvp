@@ -1,36 +1,40 @@
 const drawForm = document.getElementById('draw-form');
 const drawButton = drawForm.querySelector('button');
 const drawCard = drawForm.closest('.draw-card');
+const drawIntro = document.getElementById('draw-intro');
+const drawGiverName = document.getElementById('draw-giver-name');
 const drawStatus = document.getElementById('draw-status');
 const drawResult = document.getElementById('draw-result');
+const drawMessages = {
+  closed: '抽签尚未开放，请稍后再试。',
+  invalid: '这个抽签链接无效，请向主办方索取你的专属链接。'
+};
+const lookupError = '暂时无法确认姓名，请核对主办方发给你的专属链接。';
+const revealError = '暂时无法打开抽签结果，请再试一次。';
 let pending;
 
-const privateToken = new URLSearchParams(location.hash.slice(1)).get('token') || '';
-if (/^[a-f0-9]{64}$/.test(privateToken)) {
-  drawForm.elements.token.value = privateToken;
-  drawForm.hidden = false;
-  drawButton.disabled = false;
-  document.getElementById('draw-intro').textContent = '这是你的专属抽签链接，请勿转发。';
-}
-
 drawForm.addEventListener('submit', event => {
-  if (pending || drawButton.disabled) {
-    event.preventDefault();
-    return;
-  }
+  event.preventDefault();
+  if (pending || drawButton.disabled) return;
+  submitDrawRequest('revealGiftDraw');
+});
 
+function submitDrawRequest(action) {
   // Apps Script can relay through a nested iframe. A fresh nonce ties the
   // response to this request even when its Window is not the outer iframe.
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)),
     byte => byte.toString(16).padStart(2, '0')).join('');
+  const isLookup = action === 'lookupGiftDraw';
+  drawForm.elements.action.value = action;
   drawForm.elements.nonce.value = nonce;
   drawButton.disabled = true;
-  drawStatus.textContent = '正在确认专属链接…';
-  pending = { nonce, timeout: setTimeout(() => {
+  drawStatus.textContent = isLookup ? '正在确认专属链接上的姓名…' : '正在确认专属链接…';
+  pending = { action, nonce, timeout: setTimeout(() => {
     clearPending();
-    drawStatus.textContent = '暂时无法打开抽签结果，请再试一次。';
-  }, 20000) };
-});
+    drawStatus.textContent = isLookup ? lookupError : revealError;
+  }, isLookup ? 10000 : 20000) };
+  drawForm.submit();
+}
 
 function clearPending() {
   clearTimeout(pending.timeout);
@@ -45,15 +49,25 @@ window.addEventListener('message', event => {
   if (!pending || !allowedOrigin.test(event.origin) ||
       data?.type !== 'logosmyf-gift-draw' || data.nonce !== pending.nonce || pending.received) return;
 
+  if (pending.action === 'lookupGiftDraw') {
+    clearPending();
+    if (data.status === 'ok' && typeof data.giver === 'string' && data.giver.trim()) {
+      drawGiverName.textContent = data.giver;
+      drawGiverName.parentElement.hidden = false;
+      drawIntro.textContent = '请确认这是你的姓名，也请勿转发专属链接。';
+      drawStatus.textContent = '';
+    } else {
+      drawStatus.textContent = drawMessages[data.status] || lookupError;
+      if (data.status === 'invalid' || data.status === 'closed') drawForm.hidden = true;
+    }
+    return;
+  }
+
   pending.received = true;
   clearTimeout(pending.timeout);
   if (data.status !== 'ok' || typeof data.recipient !== 'string' || !Array.isArray(data.wishes)) {
     clearPending();
-    const messages = {
-      closed: '抽签尚未开放，请稍后再试。',
-      invalid: '这个抽签链接无效，请向主办方索取你的专属链接。'
-    };
-    drawStatus.textContent = messages[data.status] || '暂时无法打开抽签结果，请再试一次。';
+    drawStatus.textContent = drawMessages[data.status] || revealError;
     return;
   }
 
@@ -72,7 +86,7 @@ window.addEventListener('message', event => {
 
   drawForm.reset();
   drawForm.hidden = true;
-  document.getElementById('draw-intro').hidden = true;
+  drawIntro.hidden = true;
   board.hidden = false;
   drawCard.classList.add('is-drawing');
   drawStatus.textContent = '正在抽签…';
@@ -111,6 +125,15 @@ async function revealDrawResult(data, board) {
   }
   if (wishList.length) await pause(450);
   document.getElementById('draw-gift-notes').hidden = false;
+}
+
+window.addEventListener('hashchange', () => location.reload());
+const privateToken = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+if (/^[a-f0-9]{64}$/.test(privateToken)) {
+  drawForm.elements.token.value = privateToken;
+  drawForm.hidden = false;
+  drawIntro.textContent = '这是你的专属抽签链接，请勿转发。';
+  submitDrawRequest('lookupGiftDraw');
 }
 
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

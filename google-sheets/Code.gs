@@ -64,7 +64,7 @@ function doGet() {
 
 function doPost(event) {
   const values = event?.parameter ?? {};
-  if (values.action === 'revealGiftDraw') return revealGiftDraw_(values);
+  if (values.action === 'lookupGiftDraw' || values.action === 'revealGiftDraw') return giftDraw_(values);
 
   const rsvp = parseRsvp(values);
   if (!rsvp) {
@@ -273,13 +273,14 @@ function shuffleGiftRecipients_(guests) {
   return recipients;
 }
 
-function revealGiftDraw_(values) {
+function giftDraw_(values) {
   const nonce = String(values.nonce ?? '');
   if (!/^[a-f0-9]{32}$/.test(nonce)) return HtmlService.createHtmlOutput('Invalid request.');
 
   const token = String(values.token ?? '');
   if (!/^[a-f0-9]{64}$/.test(token)) return drawResponse_(nonce, { status: 'invalid' });
 
+  const isLookup = values.action === 'lookupGiftDraw';
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -296,6 +297,11 @@ function revealGiftDraw_(values) {
     if (links.length !== 1) return drawResponse_(nonce, { status: 'invalid' });
 
     const row = links[0].getRow();
+    if (isLookup) {
+      const [[giver]] = sheet.getRange(row, 1, 1, 1).getDisplayValues();
+      return drawResponse_(nonce, { status: 'ok', giver });
+    }
+
     const [recipient, , ...wishes] = sheet.getRange(row, 3, 1, 5).getDisplayValues()[0];
     const names = sheet.getRange(2, 1, count, 1).getDisplayValues()
       .filter((_, index) => index + 2 !== row).map(([name]) => name);
@@ -312,7 +318,7 @@ function revealGiftDraw_(values) {
       wishes: wishes.map(wish => wish.trim()).filter(Boolean)
     });
   } catch {
-    console.error('Gift draw reveal could not be completed.');
+    console.error('Gift draw request could not be completed: ' + values.action);
     return drawResponse_(nonce, { status: 'error' });
   } finally {
     if (lock.hasLock()) lock.releaseLock();
