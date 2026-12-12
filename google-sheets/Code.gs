@@ -91,7 +91,7 @@ function doPost(event) {
       return responsePage('已收到这次报名', '此报名编号已保存。如要为另一位参加者报名，请返回邀请函并重新填写。', true);
     }
 
-    if (giftDrawIsOpen_(spreadsheet) ||
+    if (giftDrawAccessColumn_(spreadsheet.getSheetByName(GIFT_DRAW_TAB)) ||
         (REGISTRATION_CONFIG.enforceDeadline && Date.now() > Date.parse(REGISTRATION_CONFIG.deadline))) {
       return responsePage('报名已截止', '感谢你的关注！你仍可返回圣诞邀请函查看活动详情。');
     }
@@ -175,9 +175,12 @@ function responsePage(title, message, success = false) {
 }
 
 const GIFT_DRAW_TAB = 'Gift Exchange 2026';
+const GIFT_DRAW_LINK_PREFIX = WEBSITE_URL + 'draw/#token=';
+const GIFT_DRAW_LINK_COLUMN = 8;
+const GIFT_DRAW_LINK_HEADER = 'Private Draw Link';
 const GIFT_DRAW_HEADERS = [
   'Giver', 'Giver Submission ID', 'Recipient', 'Recipient Submission ID',
-  'Wish 1', 'Wish 2', 'Wish 3', 'Giver Phone', 'Revealed at'
+  'Wish 1', 'Wish 2', 'Wish 3', GIFT_DRAW_LINK_HEADER, 'Revealed at'
 ];
 
 // Organiser action. Run only after reviewing the final registration roster.
@@ -195,7 +198,21 @@ function openGiftDraw() {
     if (!spreadsheet || spreadsheet.getId() !== spreadsheetId) {
       throw new Error('Open the Apps Script editor from the registration spreadsheet.');
     }
-    if (giftDrawIsOpen_(spreadsheet)) return;
+    let draw = spreadsheet.getSheetByName(GIFT_DRAW_TAB);
+    const accessColumn = giftDrawAccessColumn_(draw);
+    if (accessColumn === GIFT_DRAW_LINK_HEADER) return;
+
+    if (accessColumn === 'Giver Phone') {
+      const lastRow = draw.getLastRow();
+      if (lastRow < 3) throw new Error('Check the existing gift exchange tab before creating links.');
+      const links = Array.from({ length: lastRow - 1 }, () => [createGiftDrawLink_()]);
+      // Replace only the access column. Keep assignments and reveal timestamps.
+      draw.getRange(1, GIFT_DRAW_LINK_COLUMN, lastRow, 1).setValues([[GIFT_DRAW_LINK_HEADER], ...links]);
+      SpreadsheetApp.flush();
+      return;
+    }
+
+    if (draw?.getLastRow()) throw new Error('The gift exchange tab already contains data. Review it before opening the draw.');
 
     const registrations = spreadsheet.getSheetByName(RSVP_TAB);
     assertHeaders(registrations);
@@ -204,21 +221,19 @@ function openGiftDraw() {
 
     const guests = registrations.getRange(2, 1, lastRow - 1, HEADERS.length).getDisplayValues()
       .filter(row => row.some(value => value.trim()))
-      .map(row => ({ name: row[1].trim(), phone: normalizeDrawPhone_(row[2]), id: row[9].trim().toLowerCase(), wishes: row.slice(5, 8) }));
+      .map(row => ({ name: row[1].trim(), id: row[9].trim().toLowerCase(), wishes: row.slice(5, 8) }));
     if (guests.length < 2 ||
-        guests.some(guest => !guest.name || !guest.phone || !/^[a-f0-9-]{36}$/.test(guest.id)) ||
+        guests.some(guest => !guest.name || !/^[a-f0-9-]{36}$/.test(guest.id)) ||
         new Set(guests.map(guest => guest.id)).size !== guests.length) {
       throw new Error('Check that the final roster contains at least two complete, unique registrations.');
     }
 
-    let draw = spreadsheet.getSheetByName(GIFT_DRAW_TAB);
-    if (draw?.getLastRow()) throw new Error('The gift exchange tab already contains data. Review it before opening the draw.');
     const recipients = shuffleGiftRecipients_(guests);
     const rows = guests.map((giver, index) => {
       const recipient = recipients[index];
       return [
         safeSheetText(giver.name), giver.id, safeSheetText(recipient.name), recipient.id,
-        ...recipient.wishes.map(safeSheetText), "'" + giver.phone, ''
+        ...recipient.wishes.map(safeSheetText), createGiftDrawLink_(), ''
       ];
     });
 
@@ -233,12 +248,17 @@ function openGiftDraw() {
   }
 }
 
-function giftDrawIsOpen_(spreadsheet) {
-  const draw = spreadsheet.getSheetByName(GIFT_DRAW_TAB);
-  return Boolean(draw && draw.getLastRow() >= 3 &&
-    draw.getRange(1, 1, 1, GIFT_DRAW_HEADERS.length).getValues()[0]
-      .every((header, index) => header === GIFT_DRAW_HEADERS[index] ||
-        (index === 7 && header === 'Private Draw Link')));
+function giftDrawAccessColumn_(draw) {
+  if (!draw || draw.getLastRow() === 0) return '';
+  const headers = draw.getRange(1, 1, 1, GIFT_DRAW_HEADERS.length).getValues()[0];
+  const matches = headers.every((value, index) => value === GIFT_DRAW_HEADERS[index] ||
+    (index === GIFT_DRAW_LINK_COLUMN - 1 && value === 'Giver Phone'));
+  return matches ? headers[GIFT_DRAW_LINK_COLUMN - 1] : '';
+}
+
+function createGiftDrawLink_() {
+  const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').toLowerCase();
+  return GIFT_DRAW_LINK_PREFIX + token;
 }
 
 function shuffleGiftRecipients_(guests) {
@@ -253,92 +273,32 @@ function shuffleGiftRecipients_(guests) {
   return recipients;
 }
 
-function normalizeDrawPhone_(value) {
-  const raw = String(value ?? '').normalize('NFKC').trim();
-  if (!/^\+?[0-9(). -]+$/.test(raw)) return '';
-  const digits = raw.replace(/\D/g, '').replace(/^(?:0060|60)0?/, '0');
-  return /^\d{7,15}$/.test(digits) ? digits : '';
-}
-
-function drawNameParts_(value) {
-  const name = value.normalize('NFKC').toLowerCase();
-  const han = (name.match(/\p{Script=Han}/gu) || []).join('');
-  const rest = name.replace(/\p{Script=Han}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
-  return { full: name.replace(/[^\p{L}\p{N}]/gu, ''), han, rest };
-}
-
-function findDrawGiver_(rows, submittedName, phone, legacyPhones) {
-  let exact;
-  let partial;
-  let exactCount = 0;
-  let partialCount = 0;
-  rows.forEach((row, index) => {
-    const storedPhone = legacyPhones ? legacyPhones.get(row[1]) : normalizeDrawPhone_(row[7]);
-    if (storedPhone !== phone) return;
-    const rosterName = drawNameParts_(row[0]);
-    if (rosterName.full === submittedName.full) {
-      exact = index;
-      exactCount++;
-    } else if (
-      (submittedName.han && submittedName.han === rosterName.han &&
-        (!submittedName.rest || !rosterName.rest || submittedName.rest === rosterName.rest)) ||
-      (submittedName.rest && submittedName.rest === rosterName.rest &&
-        (!submittedName.han || !rosterName.han))
-    ) {
-      partial = index;
-      partialCount++;
-    }
-  });
-  if (exactCount === 1) return exact;
-  if (!exactCount && partialCount === 1) return partial;
-  return -1;
-}
-
 function revealGiftDraw_(values) {
   const nonce = String(values.nonce ?? '');
   if (!/^[a-f0-9]{32}$/.test(nonce)) return HtmlService.createHtmlOutput('Invalid request.');
-  const rawName = String(values.fullName ?? '').trim();
-  const rawPhone = String(values.contactNumber ?? '');
-  if (!rawName || rawName.length > 100 || rawPhone.length > 30) {
-    return drawResponse_(nonce, { status: 'invalid' });
-  }
-  const name = drawNameParts_(rawName);
-  const phone = normalizeDrawPhone_(rawPhone);
-  if (!name.full || !phone) return drawResponse_(nonce, { status: 'invalid' });
+
+  const token = String(values.token ?? '');
+  if (!/^[a-f0-9]{64}$/.test(token)) return drawResponse_(nonce, { status: 'invalid' });
 
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
     const spreadsheetId = PropertiesService.getScriptProperties().getProperty('RSVP_SPREADSHEET_ID');
     const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
-    if (!giftDrawIsOpen_(spreadsheet)) return drawResponse_(nonce, { status: 'closed' });
-
-    const cache = CacheService.getScriptCache();
-    const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, phone);
-    const attemptKey = 'draw-fail:' + Utilities.base64EncodeWebSafe(digest);
-    const failures = Number(cache.get(attemptKey) || 0);
-    if (failures >= 6) return drawResponse_(nonce, { status: 'limited' });
-
     const sheet = spreadsheet.getSheetByName(GIFT_DRAW_TAB);
-    const data = sheet.getRange(1, 1, sheet.getLastRow(), GIFT_DRAW_HEADERS.length).getDisplayValues();
-    const header = data.shift();
-    let legacyPhones;
-    if (header[7] === 'Private Draw Link') {
-      const registrations = spreadsheet.getSheetByName(RSVP_TAB);
-      assertHeaders(registrations);
-      const roster = registrations.getDataRange().getDisplayValues().slice(1);
-      legacyPhones = new Map(roster.map(row => [row[9].trim().toLowerCase(), normalizeDrawPhone_(row[2])]));
+    if (giftDrawAccessColumn_(sheet) !== GIFT_DRAW_LINK_HEADER || sheet.getLastRow() < 3) {
+      return drawResponse_(nonce, { status: 'closed' });
     }
 
-    const match = findDrawGiver_(data, name, phone, legacyPhones);
-    if (match === -1) {
-      cache.put(attemptKey, String(failures + 1), 300);
-      return drawResponse_(nonce, { status: 'invalid' });
-    }
-    cache.remove(attemptKey);
+    const count = sheet.getLastRow() - 1;
+    const links = sheet.getRange(2, GIFT_DRAW_LINK_COLUMN, count, 1)
+      .createTextFinder(GIFT_DRAW_LINK_PREFIX + token).matchEntireCell(true).matchCase(true).findAll();
+    if (links.length !== 1) return drawResponse_(nonce, { status: 'invalid' });
 
-    const recipient = data[match];
-    const row = match + 2;
+    const row = links[0].getRow();
+    const [recipient, , ...wishes] = sheet.getRange(row, 3, 1, 5).getDisplayValues()[0];
+    const names = sheet.getRange(2, 1, count, 1).getDisplayValues()
+      .filter((_, index) => index + 2 !== row).map(([name]) => name);
     const revealedAt = sheet.getRange(row, 9);
     if (!revealedAt.getValue()) {
       revealedAt.setValue(new Date());
@@ -347,9 +307,9 @@ function revealGiftDraw_(values) {
 
     return drawResponse_(nonce, {
       status: 'ok',
-      recipient: recipient[2],
-      names: data.filter((row, index) => index !== match).map(row => row[0]),
-      wishes: recipient.slice(4, 7).map(wish => wish.trim()).filter(Boolean)
+      recipient,
+      names,
+      wishes: wishes.map(wish => wish.trim()).filter(Boolean)
     });
   } catch {
     console.error('Gift draw reveal could not be completed.');

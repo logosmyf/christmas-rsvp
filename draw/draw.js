@@ -5,7 +5,13 @@ const drawStatus = document.getElementById('draw-status');
 const drawResult = document.getElementById('draw-result');
 let pending;
 
-drawButton.disabled = false;
+const privateToken = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+if (/^[a-f0-9]{64}$/.test(privateToken)) {
+  drawForm.elements.token.value = privateToken;
+  drawForm.hidden = false;
+  drawButton.disabled = false;
+  document.getElementById('draw-intro').textContent = '这是你的专属抽签链接，请勿转发。';
+}
 
 drawForm.addEventListener('submit', event => {
   if (pending || drawButton.disabled) {
@@ -19,7 +25,7 @@ drawForm.addEventListener('submit', event => {
     byte => byte.toString(16).padStart(2, '0')).join('');
   drawForm.elements.nonce.value = nonce;
   drawButton.disabled = true;
-  drawStatus.textContent = '正在核对报名资料…';
+  drawStatus.textContent = '正在确认专属链接…';
   pending = { nonce, timeout: setTimeout(() => {
     clearPending();
     drawStatus.textContent = '暂时无法打开抽签结果，请再试一次。';
@@ -45,8 +51,7 @@ window.addEventListener('message', event => {
     clearPending();
     const messages = {
       closed: '抽签尚未开放，请稍后再试。',
-      invalid: '无法核对报名资料。请检查姓名及电话号码，或联系主办方。',
-      limited: '尝试次数过多，请过 5 分钟再试。'
+      invalid: '这个抽签链接无效，请向主办方索取你的专属链接。'
     };
     drawStatus.textContent = messages[data.status] || '暂时无法打开抽签结果，请再试一次。';
     return;

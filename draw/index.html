@@ -8,9 +8,9 @@
   <title>圣诞礼物抽签 | LogosMYF</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap">
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="draw.css?v=spotlight-reveal-1">
+  <link rel="stylesheet" href="draw.css?v=private-link-2">
   <script src="../js/music.js?v=stationery-2" defer></script>
-  <script src="draw.js?v=spotlight-reveal-1" defer></script>
+  <script src="draw.js?v=private-link-2" defer></script>
 </head>
 <body>
   <button class="music-disc" type="button" aria-label="播放背景音乐" aria-controls="music-player" title="播放背景音乐" hidden>
@@ -27,17 +27,12 @@
         <header class="draw-heading">
           <p class="kicker" lang="en">LOGOSMYF CHRISTMAS PARTY</p>
           <h1>圣诞礼物抽签</h1>
-          <p id="draw-intro">请输入报名时填写的姓名和电话号码。</p>
+          <p id="draw-intro">请使用主办方私下发给你的专属抽签链接。</p>
         </header>
-        <form method="post" id="draw-form" target="draw-response"
+        <form method="post" id="draw-form" target="draw-response" hidden
               action="https://script.google.com/macros/s/AKfycbzs9pZiZPvfesR48LvUoK3tP5tkVFrZvvnEfnjPKDJxZXv5YyJphAG-u-8cfAX5Sj9S/exec">
           <input type="hidden" name="action" value="revealGiftDraw">
-          <label>姓名
-            <input id="draw-name" name="fullName" autocomplete="name" maxlength="100" required>
-          </label>
-          <label>电话号码
-            <input id="draw-phone" name="contactNumber" type="tel" autocomplete="tel" maxlength="30" inputmode="tel" required>
-          </label>
+          <input type="hidden" name="token">
           <input type="hidden" name="nonce">
           <button class="button" type="submit" disabled>开始抽签</button>
         </form>
