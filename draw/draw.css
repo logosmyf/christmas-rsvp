@@ -125,6 +125,14 @@ body {
 #recipient-wishes { margin: 0; padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
 .draw-budget { margin: .85rem 0 .3rem; font-size: .9rem; }
 .draw-reminder { margin: 0; color: #5e4d3a; font-size: .875rem; }
+.draw-santa {
+  margin-top: 1rem;
+  padding: .8rem .9rem;
+  border-inline-start: 2px solid #b59a62;
+  background: #f8f0dd;
+}
+#draw-result .draw-santa h3 { margin: 0 0 .35rem; }
+.draw-santa p { margin: 0; font-size: .875rem; }
 .draw-card.is-revealed .draw-heading { margin-bottom: .75rem; }
 
 @media (min-width: 48rem) {
